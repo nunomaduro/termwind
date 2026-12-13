@@ -51,7 +51,8 @@ final class TableRenderer
         $this->parseTable($node);
         $this->table->render();
 
-        $content = preg_replace('/\n$/', '', $this->output->fetch()) ?? '';
+        $content = str_replace("\r\n", "\n", $this->output->fetch());
+        $content = preg_replace('/\n$/', '', $content) ?? '';
 
         return Termwind::div($content, '', [
             'isFirstChild' => $node->isFirstChild(),
