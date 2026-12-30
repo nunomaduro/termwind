@@ -354,3 +354,14 @@ it('displays debug messages when verbosity is debug', function () {
 
     expect($this->output->fetch())->toBe("  link text  link text\n");
 });
+
+it('frees the rendered elements without the garbage collector', function () {
+    $html = '<div class="flex mx-2"><span>Foo</span><span class="flex-1 content-repeat-[.]"></span><span>Bar</span></div>';
+
+    render($html);
+    gc_collect_cycles();
+
+    render($html);
+
+    expect(gc_collect_cycles())->toBe(0);
+});

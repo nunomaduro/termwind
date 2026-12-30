@@ -15,6 +15,7 @@ use Termwind\Enums\Color;
 use Termwind\Exceptions\ColorNotFound;
 use Termwind\Exceptions\InvalidStyle;
 use Termwind\Repositories\Styles as StyleRepository;
+use WeakReference;
 
 use function Termwind\terminal;
 
@@ -31,7 +32,12 @@ final class Styles
     /** @var array<int, string> */
     private array $styles = [];
 
-    private ?Element $element = null;
+    /**
+     * The element holds these styles, so a strong reference back would keep both alive until the cycle collector runs.
+     *
+     * @var WeakReference<Element>|null
+     */
+    private ?WeakReference $element = null;
 
     /**
      * Creates a Style formatter instance.
@@ -57,7 +63,7 @@ final class Styles
      */
     public function setElement(Element $element): self
     {
-        $this->element = $element;
+        $this->element = WeakReference::create($element);
 
         return $this;
     }
@@ -374,7 +380,7 @@ final class Styles
      */
     final public function borderT(int $width = 1): self
     {
-        if (! $this->element instanceof Hr) {
+        if (! $this->element?->get() instanceof Hr) {
             throw new InvalidStyle('`border-t` can only be used on an "hr" element.');
         }
 
@@ -675,14 +681,16 @@ final class Styles
      */
     final public function list(string $type, int $index = 0): self
     {
-        if (! $this->element instanceof Ul && ! $this->element instanceof Ol && ! $this->element instanceof Li) {
+        $element = $this->element?->get();
+
+        if (! $element instanceof Ul && ! $element instanceof Ol && ! $element instanceof Li) {
             throw new InvalidStyle(sprintf(
                 'Style list-none cannot be used with %s',
-                $this->element !== null ? $this->element::class : 'unknown element'
+                $element !== null ? $element::class : 'unknown element'
             ));
         }
 
-        if (! $this->element instanceof Li) {
+        if (! $element instanceof Li) {
             return $this;
         }
 
@@ -945,7 +953,7 @@ final class Styles
         return mb_strwidth(preg_replace(
             self::STYLING_REGEX,
             '',
-            $text ?? $this->element?->toString() ?? ''
+            $text ?? $this->element?->get()?->toString() ?? ''
         ) ?? '', 'UTF-8');
     }
 
